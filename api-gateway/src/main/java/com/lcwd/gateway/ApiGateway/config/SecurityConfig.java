@@ -1,3 +1,4 @@
+
 package com.lcwd.gateway.ApiGateway.config;
 
 import org.springframework.context.annotation.Bean;
@@ -10,19 +11,27 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-	@Bean
-	SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    @Bean
+    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
 
-		return http.csrf(csrf -> csrf.disable()).authorizeExchange(exchange -> exchange
+        return http
+                // TEMPORARY: CSRF requires coordinated frontend integration.
+                // Do not consider this configuration production-final.
+                .csrf(csrf -> csrf.disable())
 
-				// PUBLIC endpoints
-				.pathMatchers("/login/**", "/oauth2/**").permitAll()
+                .authorizeExchange(exchange -> exchange
 
-				// patching clients
-				.pathMatchers("/users/**", "/ratings/**", "/hotels/**").permitAll()
+                        // OAuth2 authorization and callback endpoints
+                        .pathMatchers("/oauth2/**", "/login/**").permitAll()
 
-				// everything else secure
-				.anyExchange().authenticated()).oauth2Login(oauth -> {
-				}).build();
-	}
+                        // All other endpoints require authentication
+                        .anyExchange().authenticated()
+                )
+
+                // Gateway-managed OAuth2 Login
+                .oauth2Login(oauth -> {
+                })
+
+                .build();
+    }
 }
