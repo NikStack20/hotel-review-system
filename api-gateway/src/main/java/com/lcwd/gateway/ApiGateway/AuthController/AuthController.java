@@ -1,42 +1,44 @@
+
 package com.lcwd.gateway.ApiGateway.AuthController;
 
 import com.lcwd.gateway.ApiGateway.models.AuthResponse;
+
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import reactor.core.publisher.Mono;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 public class AuthController {
 
-	@GetMapping("/auth/login")
-	public Mono<ResponseEntity<AuthResponse>> login(
-			@RegisteredOAuth2AuthorizedClient("okta") OAuth2AuthorizedClient client,
-			@AuthenticationPrincipal OidcUser user) {
+    @GetMapping("/auth/me")
+    public Mono<ResponseEntity<AuthResponse>> getCurrentUser(
+            @AuthenticationPrincipal OidcUser user) {
 
-		System.out.println("AUTH CONTROLLER HIT");
-		return Mono.fromSupplier(() -> {
+        return Mono.fromSupplier(() -> {
 
-			List<String> authorities = user.getAuthorities().stream().map(a -> a.getAuthority())
-					.collect(Collectors.toList());
+            List<String> authorities = user.getAuthorities()
+                    .stream()
+                    .map(authority -> authority.getAuthority())
+                    .toList();
 
-			String accessToken = client.getAccessToken().getTokenValue();
+            AuthResponse response = new AuthResponse(
+                    true,
+                    user.getSubject(),
+                    user.getFullName(),
+                    user.getEmail(),
+                    authorities
+            );
 
-			String refreshToken = client.getRefreshToken() != null ? client.getRefreshToken().getTokenValue() : null;
-
-			long expiresAt = client.getAccessToken().getExpiresAt().toEpochMilli();
-
-			AuthResponse response = new AuthResponse(user.getSubject(), accessToken, refreshToken, expiresAt,
-					authorities);
-
-			return ResponseEntity.ok(response);
-		});
-	}
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noStore())
+                    .body(response);
+        });
+    }
 }
