@@ -3,9 +3,11 @@ package com.lcwd.gateway.ApiGateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.authentication.logout.HttpStatusReturningServerLogoutSuccessHandler;
 import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
 import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
 
@@ -30,15 +32,26 @@ public class SecurityConfig {
 
                 .authorizeExchange(exchange -> exchange
 
-                        .pathMatchers("/csrf", "/auth/me").permitAll()
+        .pathMatchers("/csrf", "/auth/me").permitAll()
 
-                        .pathMatchers("/oauth2/**", "/login/**").permitAll()
+        // Public health endpoint for Docker and infrastructure monitoring
+        .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
 
-                        .anyExchange().authenticated()
-                )
+        .pathMatchers("/oauth2/**", "/login/**").permitAll()
+
+        .anyExchange().authenticated()
+)
 
                 .oauth2Login(oauth -> {
                 })
+
+                .logout(logout -> logout
+                        .logoutSuccessHandler(
+                                new HttpStatusReturningServerLogoutSuccessHandler(
+                                        HttpStatus.NO_CONTENT
+                                )
+                        )
+                )
 
                 .build();
     }
