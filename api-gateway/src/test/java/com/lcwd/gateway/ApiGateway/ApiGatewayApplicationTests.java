@@ -36,6 +36,15 @@ void actuatorHealthIsAccessibleWithoutAuthentication() {
 }
 
     @Test
+    void discoveryEndpointRequiresAuthentication() {
+        webTestClient
+                .get()
+                .uri("/management/discovery/services")
+                .exchange()
+                .expectStatus().is3xxRedirection();
+    }
+
+    @Test
     void csrfEndpointReturnsTokenAndCookie() {
 
         EntityExchangeResult<JsonNode> result = webTestClient
