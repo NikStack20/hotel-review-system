@@ -1,0 +1,23 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local documentation
+HELP.md
